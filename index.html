@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Interactive multilingual alphabet tracing web app for kids to practice writing in English, Hindi, Kannada, and Telugu." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F7F8FC" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#11151C" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Ctext x='50%25' y='54%25' font-size='36' font-weight='700' text-anchor='middle' dominant-baseline='middle' fill='%23FFFFFF' font-family='sans-serif'%3E%E0%A4%85%3C/text%3E%3C/svg%3E" />
+  <title>Akshar Studio — Write ABCD in English, Hindi, Kannada &amp; Telugu</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #F7F8FC;
+      --card: #FFFFFF;
+      --border: #E2E6F0;
+      --foreground: #141923;
+      --muted-foreground: #5C6678;
+      --primary: #2563EB;
+      --primary-foreground: #FFFFFF;
+      --secondary: #EEF1F8;
+      --success: #16A34A;
+      --warning: #D97706;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-indic: "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Telugu",
+        "Nirmala UI", "Kohinoor Devanagari", "Kohinoor Telugu", "Kannada Sangam MN",
+        "Telugu Sangam MN", "Tunga", "Gautami", "Mangal", system-ui, -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --background: #11151C;
+        --card: #1A202B;
+        --border: #2C3545;
+        --foreground: #F1F5F9;
+        --muted-foreground: #94A3B8;
+        --primary: #3B82F6;
+        --primary-foreground: #FFFFFF;
+        --secondary: #242C3B;
+        --success: #22C55E;
+        --warning: #F59E0B;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      background: var(--background);
+      color: var(--foreground);
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+    button:disabled { cursor: default; }
+
+    h1, h2, p { margin: 0; }
+
+    .indic-glyph {
+      font-family: var(--font-indic);
+      line-height: 1.15;
+    }
+
+    .trace-wrap,
+    .trace-canvas {
+      touch-action: none;
+      -ms-touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .trace-canvas { cursor: crosshair; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .bounce-once { animation: gentleBounce 0.45s ease; }
+
+    /* Layout & Utilities */
+    .block { display: block; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .self-start { align-self: flex-start; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { inset: 0; }
+    .bottom-2\.5 { bottom: 0.625rem; }
+    .left-3 { left: 0.75rem; }
+    .right-0\.5 { right: 0.125rem; }
+    .top-0\.5 { top: 0.125rem; }
+
+    .max-w-6xl { max-width: 72rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .m-0 { margin: 0; }
+    .w-full { width: 100%; }
+    .w-7 { width: 1.75rem; }
+    .w-8 { width: 2rem; }
+    .w-9 { width: 2.25rem; }
+    .w-10 { width: 2.5rem; }
+    .w-12 { width: 3rem; }
+    .h-full { height: 100%; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-7 { height: 1.75rem; }
+    .h-8 { height: 2rem; }
+    .h-9 { height: 2.25rem; }
+    .h-12 { height: 3rem; }
+    .min-w-0 { min-width: 0; }
+    .min-w-\[200px\] { min-width: 200px; }
+
+    .p-0 { padding: 0; }
+    .p-0\.5 { padding: 0.125rem; }
+    .p-1 { padding: 0.25rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+
+    .gap-0\.5 { gap: 0.125rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pointer-events-none { pointer-events: none; }
+    .cursor-pointer { cursor: pointer; }
+    .backdrop-blur-sm { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .border { border: 1px solid var(--border); }
+    .border-2 { border: 2px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-dashed { border-style: dashed; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .uppercase { text-transform: uppercase; }
+    .underline { text-decoration: underline; }
+    .decoration-dotted { text-decoration-style: dotted; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .leading-none { line-height: 1; }
+    .leading-tight { line-height: 1.25; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .opacity-50 { opacity: 0.5; }
+
+    .transition { transition: all 0.15s ease; }
+    .transition-all { transition: all 0.2s ease; }
+    .transition-opacity { transition: opacity 0.2s ease; }
+    .duration-200 { transition-duration: 200ms; }
+
+    .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:scale-110:hover { transform: scale(1.1); }
+
+    @media (min-width: 640px) {
+      .sm\:block { display: block !important; }
+      .sm\:inline { display: inline !important; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:justify-between { justify-content: space-between; }
+      .sm\:self-auto { align-self: auto; }
+      .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .sm\:w-10 { width: 2.5rem; }
+      .sm\:w-14 { width: 3.5rem; }
+      .sm\:h-10 { height: 2.5rem; }
+      .sm\:h-14 { height: 3.5rem; }
+      .sm\:p-4 { padding: 1rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+      .sm\:pb-0 { padding-bottom: 0; }
+      .sm\:space-y-4 > * + * { margin-top: 1rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+      .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    }
+
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+    }
+
+    @media (min-width: 1280px) {
+      .xl\:col-span-8 { grid-column: span 8 / span 8; }
+      .xl\:col-span-4 { grid-column: span 4 / span 4; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-6 space-y-3 sm:space-y-4">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-base sm:text-lg font-bold shrink-0 shadow-sm indic-glyph">
+          अ
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight text-[var(--foreground)] truncate">
+            Akshar Studio
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">
+            Trace &amp; learn in English, हिन्दी, ಕನ್ನಡ &amp; తెలుగు
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div
+          id="starBadge"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-semibold tabular-nums"
+          title="Total stars earned across all languages"
+        >
+          <span aria-hidden="true">⭐</span>
+          <span id="totalStars">0</span>
+          <span class="text-[var(--muted-foreground)] font-normal hidden sm:inline">stars</span>
+        </div>
+
+        <button
+          id="soundToggle"
+          type="button"
+          class="px-2.5 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-medium hover:bg-[var(--secondary)] transition cursor-pointer flex items-center gap-1.5"
+          aria-pressed="true"
+          title="Toggle celebration chimes"
+        >
+          <span id="soundIcon" aria-hidden="true">🔔</span>
+          <span class="hidden sm:inline" id="soundLabel">Sound On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Language Tabs + Sub-category -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div
+        role="tablist"
+        aria-label="Choose a language"
+        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0"
+      >
+        <button role="tab" data-lang="en" class="lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5">
+          <span>A</span>
+          <span>English</span>
+        </button>
+        <button role="tab" data-lang="hi" class="lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5 indic-glyph">
+          <span>अ</span>
+          <span>हिन्दी</span>
+        </button>
+        <button role="tab" data-lang="kn" class="lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5 indic-glyph">
+          <span>ಅ</span>
+          <span>ಕನ್ನಡ</span>
+        </button>
+        <button role="tab" data-lang="te" class="lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5 indic-glyph">
+          <span>అ</span>
+          <span>తెలుగు</span>
+        </button>
+      </div>
+
+      <div id="groupTabs" class="flex items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl self-start sm:self-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: Tracing Stage -->
+      <section class="lg:col-span-7 xl:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 shadow-sm">
+
+        <!-- Active Letter Banner -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              id="heroGlyph"
+              class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center text-3xl sm:text-4xl font-bold indic-glyph shrink-0"
+            >A</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="heroWord" class="text-base sm:text-lg font-bold text-[var(--foreground)]">Apple</span>
+                <span id="heroEmoji" class="text-lg" aria-hidden="true">🍎</span>
+                <span id="masteredPill" class="hidden px-2 py-0.5 rounded-full text-xs font-semibold text-[var(--success)]" style="background: color-mix(in srgb, var(--success) 15%, transparent);">
+                  ⭐ Traced!
+                </span>
+              </div>
+              <p id="heroSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">
+                Letter A &bull; /ay/
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="speakBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+              title="Listen to pronunciation"
+            >
+              <span aria-hidden="true">🔊</span>
+              <span>Say it</span>
+            </button>
+            <button
+              id="prevBtn"
+              type="button"
+              class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-sm font-bold transition cursor-pointer flex items-center justify-center"
+              aria-label="Previous letter"
+              title="Previous letter"
+            >←</button>
+            <button
+              id="nextBtn"
+              type="button"
+              class="w-8 h-8 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-sm font-bold transition cursor-pointer flex items-center justify-center"
+              aria-label="Next letter"
+              title="Next letter"
+            >→</button>
+          </div>
+        </div>
+
+        <!-- Drawing Canvas Wrapper -->
+        <div
+          class="trace-wrap relative rounded-2xl overflow-hidden border border-[var(--border)]"
+          id="canvasWrap"
+          style="touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;"
+        >
+          <canvas
+            id="traceCanvas"
+            class="trace-canvas block w-full"
+            style="touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;"
+            aria-label="Tracing canvas"
+          ></canvas>
+          <canvas
+            id="fxCanvas"
+            class="pointer-events-none absolute inset-0 w-full h-full"
+            style="touch-action: none;"
+            aria-hidden="true"
+          ></canvas>
+
+          <!-- Subtle floating corner hint -->
+          <div
+            id="canvasHint"
+            class="pointer-events-none absolute bottom-2.5 left-3 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] backdrop-blur-sm transition-opacity"
+            style="background: color-mix(in srgb, var(--card) 85%, transparent);"
+          >
+            Trace the letter with your finger or mouse
+          </div>
+        </div>
+
+        <!-- Progress & Check Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+            <div class="flex-1 h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden border border-[var(--border)]">
+              <div
+                id="coverageBar"
+                class="h-full rounded-full transition-all duration-200 bg-[var(--primary)]"
+                style="width: 0%"
+              ></div>
+            </div>
+            <span id="coverageText" class="text-xs font-semibold tabular-nums text-[var(--muted-foreground)] w-10 text-right">
+              0%
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="feedbackMsg" class="text-xs font-medium text-[var(--muted-foreground)]"></span>
+            <button
+              id="checkBtn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+            >
+              <span aria-hidden="true">✨</span>
+              <span>Check</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar: Colors + Brush + Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[var(--border)]">
+          <!-- Colors -->
+          <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Marker colors">
+            <button type="button" data-color="#E5484D" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background:#E5484D" aria-label="Red" title="Red"></button>
+            <button type="button" data-color="#F76B15" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background:#F76B15" aria-label="Orange" title="Orange"></button>
+            <button type="button" data-color="#30A46C" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background:#30A46C" aria-label="Green" title="Green"></button>
+            <button type="button" data-color="#0090FF" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background:#0090FF" aria-label="Blue" title="Blue"></button>
+            <button type="button" data-color="#8E4EC6" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background:#8E4EC6" aria-label="Grape" title="Grape"></button>
+            <button type="button" data-color="rainbow" class="color-btn w-7 h-7 rounded-full border-2 cursor-pointer transition hover:scale-110" style="background: conic-gradient(#E5484D, #F76B15, #FFC53D, #30A46C, #0090FF, #8E4EC6, #E5484D)" aria-label="Rainbow" title="Rainbow marker"></button>
+          </div>
+
+          <!-- Size + Mode -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-xl p-0.5" role="group" aria-label="Brush size">
+              <button type="button" data-size="10" class="size-btn px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition" title="Thin">S</button>
+              <button type="button" data-size="18" class="size-btn px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition" title="Medium">M</button>
+              <button type="button" data-size="28" class="size-btn px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition" title="Chunky">L</button>
+            </div>
+
+            <button id="eraserBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition" aria-pressed="false" title="Eraser">
+              Eraser
+            </button>
+            <button id="undoBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition" title="Undo last stroke">
+              Undo
+            </button>
+            <button id="clearBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition" title="Clear canvas">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Guide & Export Row -->
+        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--border)] text-xs">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex items-center gap-0.5 bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5" role="group" aria-label="Guide style">
+              <button type="button" data-guide="dashed" class="guide-btn px-2 py-1 rounded-md text-xs font-medium cursor-pointer transition">Dotted</button>
+              <button type="button" data-guide="soft" class="guide-btn px-2 py-1 rounded-md text-xs font-medium cursor-pointer transition">Soft</button>
+              <button type="button" data-guide="off" class="guide-btn px-2 py-1 rounded-md text-xs font-medium cursor-pointer transition">Blank</button>
+            </div>
+
+            <button id="linesToggle" type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition" aria-pressed="true">
+              Lines: On
+            </button>
+          </div>
+
+          <button id="saveBtn" type="button" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition flex items-center gap-1" title="Save drawing as PNG">
+            <span aria-hidden="true">💾</span>
+            <span>Save<span class="hidden sm:inline"> Picture</span></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: Sound Twins + Letter Picker -->
+      <aside class="lg:col-span-5 xl:col-span-4 space-y-4">
+
+        <!-- Cross-script Sound Twins (shown for Hindi, Kannada, Telugu) -->
+        <div id="twinsCard" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              Same sound in other scripts
+            </h2>
+            <span id="twinSoundLabel" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="twinsRow" class="grid grid-cols-3 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Letter Grid Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="gridHeading" class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              Choose a letter
+            </h2>
+            <span id="langProgress" class="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">
+              0 / 26
+            </span>
+          </div>
+
+          <div
+            id="letterGrid"
+            class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-1.5"
+            role="listbox"
+            aria-label="Letters"
+          >
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+            <span id="gridHint">Tap any letter to trace it</span>
+            <button
+              id="resetProgressBtn"
+              type="button"
+              class="hover:text-[var(--foreground)] underline decoration-dotted cursor-pointer transition"
+            >
+              Reset stars
+            </button>
+          </div>
+        </div>
+
+        <!-- Tip / Parent Note -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 text-xs text-[var(--muted-foreground)] space-y-1">
+          <p class="font-semibold text-[var(--foreground)]">Parent tip</p>
+          <p>
+            Start on <strong class="text-[var(--foreground)]">Dotted</strong> mode to trace over the lines, then switch to <strong class="text-[var(--foreground)]">Blank</strong> to write from memory. Notice how Hindi, Kannada, and Telugu share the same sound order — tap a <em>sound twin</em> to jump between scripts!
+          </p>
+          <p id="voiceNote" class="hidden pt-1 text-[var(--warning)]"></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------------------------------------------------------
+      // Curriculum Data: English, Hindi, Kannada, Telugu
+      // ---------------------------------------------------------
+      const EN_UPPER = [
+        ["A","Apple","🍎","ay"],["B","Ball","⚽","bee"],["C","Cat","🐱","see"],["D","Dog","🐶","dee"],
+        ["E","Elephant","🐘","ee"],["F","Fish","🐟","eff"],["G","Grapes","🍇","jee"],["H","House","🏠","aych"],
+        ["I","Ice Cream","🍦","eye"],["J","Juice","🧃","jay"],["K","Kite","🪁","kay"],["L","Lion","🦁","ell"],
+        ["M","Mango","🥭","em"],["N","Nest","🪺","en"],["O","Orange","🍊","oh"],["P","Penguin","🐧","pee"],
+        ["Q","Queen","👑","kyoo"],["R","Rainbow","🌈","ar"],["S","Sun","☀️","ess"],["T","Tiger","🐯","tee"],
+        ["U","Umbrella","☂️","yoo"],["V","Violin","🎻","vee"],["W","Whale","🐳","double-yoo"],["X","Xylophone","🎼","eks"],
+        ["Y","Yacht","⛵","why"],["Z","Zebra","🦓","zee"]
+      ];
+
+      const makeEnItems = (lower) => EN_UPPER.map(([ch, word, emoji, sound]) => {
+        const glyph = lower ? ch.toLowerCase() : ch;
+        return {
+          id: lower ? `en-l-${glyph}` : `en-u-${glyph}`,
+          glyph,
+          sound,
+          word: lower ? word.toLowerCase() : word,
+          meaning: "",
+          emoji,
+          twinKey: null,
+          speech: `${glyph}. ${word}`
+        };
+      });
+
+      const INDIC_VOWELS = [
+        { key:"a",   sound:"a (as in up)",
+          hi:["अ","अनार","Pomegranate","🍎"],
+          kn:["ಅ","ಅರಸ","King","👑"],
+          te:["అ","అమ్మ","Mother","👩"] },
+        { key:"aa",  sound:"aa (as in father)",
+          hi:["आ","आम","Mango","🥭"],
+          kn:["ಆ","ಆನೆ","Elephant","🐘"],
+          te:["ఆ","ఆవు","Cow","🐄"] },
+        { key:"i",   sound:"i (as in ink)",
+          hi:["इ","इमली","Tamarind","🌿"],
+          kn:["ಇ","ಇಲಿ","Mouse","🐭"],
+          te:["ఇ","ఇల్లు","House","🏠"] },
+        { key:"ii",  sound:"ee (as in bee)",
+          hi:["ई","ईख","Sugarcane","🎋"],
+          kn:["ಈ","ಈರುಳ್ಳಿ","Onion","🧅"],
+          te:["ఈ","ఈగ","Housefly","🪰"] },
+        { key:"u",   sound:"u (as in put)",
+          hi:["उ","उल्लू","Owl","🦉"],
+          kn:["ಉ","ಉಂಗುರ","Ring","💍"],
+          te:["ఉ","ఉడత","Squirrel","🐿️"] },
+        { key:"uu",  sound:"oo (as in moon)",
+          hi:["ऊ","ऊन","Wool","🧶"],
+          kn:["ಊ","ಊಟ","Meal","🍽️"],
+          te:["ఊ","ఊయల","Swing","🎪"] },
+        { key:"ri",  sound:"ri / ru",
+          hi:["ऋ","ऋषि","Sage","🧘"],
+          kn:["ಋ","ಋಷಿ","Sage","🧘"],
+          te:["ఋ","ఋషి","Sage","🧘"] },
+        { key:"e",   sound:"e (short / eh)",
+          hi:["ए","एड़ी","Heel","🦶"],
+          kn:["ಎ","ಎಲೆ","Leaf","🍃"],
+          te:["ఎ","ఎలుక","Mouse","🐭"] },
+        { key:"ee",  sound:"ee / ay (long)",
+          hi:null,
+          kn:["ಏ","ಏಣಿ","Ladder","🪜"],
+          te:["ఏ","ఏనుగు","Elephant","🐘"] },
+        { key:"ai",  sound:"ai (as in eye)",
+          hi:["ऐ","ऐनक","Glasses","👓"],
+          kn:["ಐ","ಐದು","Five","5️⃣"],
+          te:["ఐ","ఐదు","Five","5️⃣"] },
+        { key:"o",   sound:"o (short / oh)",
+          hi:["ओ","ओखली","Mortar","🥣"],
+          kn:["ಒ","ಒಂಟೆ","Camel","🐪"],
+          te:["ఒ","ఒంటె","Camel","🐪"] },
+        { key:"oo",  sound:"oo / oh (long)",
+          hi:null,
+          kn:["ಓ","ಓದು","Read","📖"],
+          te:["ఓ","ఓడ","Ship","🚢"] },
+        { key:"au",  sound:"au (as in cow)",
+          hi:["औ","औरत","Woman","👩"],
+          kn:["ಔ","ಔಷಧಿ","Medicine","💊"],
+          te:["ఔ","ఔషధం","Medicine","💊"] },
+        { key:"am",  sound:"am / an",
+          hi:["अं","अंगूर","Grapes","🍇"],
+          kn:["ಅಂ","ಅಂಗಿ","Shirt","👕"],
+          te:["అం","అంకెలు","Numbers","🔢"] },
+        { key:"aha", sound:"aha",
+          hi:["अः","प्रातः","Morning","🌅"],
+          kn:["ಅಃ","ಅಃ","Visarga","✨"],
+          te:["అః","అః","Visarga","✨"] }
+      ];
+
+      const INDIC_CONSONANTS = [
+        { key:"ka",  sound:"ka",  hi:["क","कमल","Lotus","🪷"], kn:["ಕ","ಕಮಲ","Lotus","🪷"], te:["క","కమలం","Lotus","🪷"] },
+        { key:"kha", sound:"kha", hi:["ख","खरगोश","Rabbit","🐰"], kn:["ಖ","ಖಡ್ಗ","Sword","⚔️"], te:["ఖ","ఖడ్గం","Sword","⚔️"] },
+        { key:"ga",  sound:"ga",  hi:["ग","गाय","Cow","🐄"], kn:["ಗ","ಗಡಿಯಾರ","Clock","🕰️"], te:["గ","గడియారం","Clock","🕰️"] },
+        { key:"gha", sound:"gha", hi:["घ","घर","House","🏠"], kn:["ಘ","ಘಂಟೆ","Bell","🔔"], te:["ఘ","ఘంట","Bell","🔔"] },
+        { key:"nga", sound:"nga", hi:["ङ","ङ","Nasal","✨"], kn:["ಙ","ಙ","Nasal","✨"], te:["ఙ","ఙ","Nasal","✨"] },
+
+        { key:"cha",  sound:"cha",  hi:["च","चम्मच","Spoon","🥄"], kn:["ಚ","ಚಂದ್ರ","Moon","🌙"], te:["చ","చందమామ","Moon","🌙"] },
+        { key:"chha", sound:"chha", hi:["छ","छाता","Umbrella","☂️"], kn:["ಛ","ಛತ್ರಿ","Umbrella","☂️"], te:["ఛ","ఛత్రి","Umbrella","☂️"] },
+        { key:"ja",   sound:"ja",   hi:["ज","जहाज़","Ship","🚢"], kn:["ಜ","ಜೇನು","Honey","🍯"], te:["జ","జెండా","Flag","🚩"] },
+        { key:"jha",  sound:"jha",  hi:["झ","झंडा","Flag","🚩"], kn:["ಝ","ಝರಿ","Stream","💧"], te:["ఝ","ఝరి","Stream","💧"] },
+        { key:"nya",  sound:"nya",  hi:["ञ","ञ","Nasal","✨"], kn:["ಞ","ಞ","Nasal","✨"], te:["ఞ","ఞ","Nasal","✨"] },
+
+        { key:"tta",  sound:"ṭa (retroflex)",  hi:["ट","टमाटर","Tomato","🍅"], kn:["ಟ","ಟೊಮೆಟೊ","Tomato","🍅"], te:["ట","టమాటా","Tomato","🍅"] },
+        { key:"ttha", sound:"ṭha (retroflex)", hi:["ठ","ठेला","Cart","🛒"], kn:["ಠ","ಪಾಠ","Lesson","📚"], te:["ఠ","పాఠం","Lesson","📚"] },
+        { key:"dda",  sound:"ḍa (retroflex)",  hi:["ड","डमरू","Drum","🥁"], kn:["ಡ","ಡಮರು","Drum","🥁"], te:["డ","డప్పు","Drum","🥁"] },
+        { key:"ddha", sound:"ḍha (retroflex)", hi:["ढ","ढोल","Drum","🥁"], kn:["ಢ","ಢಕ್ಕೆ","Drum","🥁"], te:["ఢ","ఢంకా","Drum","🥁"] },
+        { key:"nna",  sound:"ṇa (retroflex)",  hi:["ण","बाण","Arrow","🏹"], kn:["ಣ","ಹಣ","Money","🪙"], te:["ణ","బాణం","Arrow","🏹"] },
+
+        { key:"ta",  sound:"ta (soft)",  hi:["त","तरबूज़","Watermelon","🍉"], kn:["ತ","ತಬಲ","Tabla","🥁"], te:["త","తబల","Tabla","🥁"] },
+        { key:"tha", sound:"tha (soft)", hi:["थ","थाली","Plate","🍽️"], kn:["ಥ","ರಥ","Chariot","🛞"], te:["థ","రథం","Chariot","🛞"] },
+        { key:"da",  sound:"da (soft)",  hi:["द","दरवाज़ा","Door","🚪"], kn:["ದ","ದೀಪ","Lamp","🪔"], te:["ద","ద్రాక్ష","Grapes","🍇"] },
+        { key:"dha", sound:"dha (soft)", hi:["ध","धनुष","Bow","🏹"], kn:["ಧ","ಧನು","Bow","🏹"], te:["ధ","ధనుస్సు","Bow","🏹"] },
+        { key:"na",  sound:"na",         hi:["न","नल","Tap","🚰"], kn:["ನ","ನವಿಲು","Peacock","🦚"], te:["న","నెమలి","Peacock","🦚"] },
+
+        { key:"pa",  sound:"pa",  hi:["प","पतंग","Kite","🪁"], kn:["ಪ","ಪತಂಗ","Kite","🪁"], te:["ప","పలక","Slate","📋"] },
+        { key:"pha", sound:"pha", hi:["फ","फल","Fruits","🧺"], kn:["ಫ","ಫಲ","Fruit","🍎"], te:["ఫ","ఫలం","Fruit","🍎"] },
+        { key:"ba",  sound:"ba",  hi:["ब","बतख","Duck","🦆"], kn:["ಬ","ಬಸ್ಸು","Bus","🚌"], te:["బ","బంతి","Ball","⚽"] },
+        { key:"bha", sound:"bha", hi:["भ","भालू","Bear","🐻"], kn:["ಭ","ಭಾರತ","India","🗺️"], te:["భ","భవనం","Building","🏛️"] },
+        { key:"ma",  sound:"ma",  hi:["म","मछली","Fish","🐟"], kn:["ಮ","ಮನೆ","House","🏠"], te:["మ","మంచం","Bed","🛏️"] },
+
+        { key:"ya",  sound:"ya",  hi:["य","याक","Yak","🐂"], kn:["ಯ","ಯಜ್ಞ","Flame","🔥"], te:["య","యంత్రం","Machine","⚙️"] },
+        { key:"ra",  sound:"ra",  hi:["र","रस्सी","Rope","🪢"], kn:["ರ","ರೈಲು","Train","🚂"], te:["ర","రైలు","Train","🚂"] },
+        { key:"la",  sound:"la",  hi:["ल","लड्डू","Laddu","🟡"], kn:["ಲ","ಲಡ್ಡು","Laddu","🟡"], te:["ల","లడ్డు","Laddu","🟡"] },
+        { key:"va",  sound:"va",  hi:["व","वन","Forest","🌳"], kn:["ವ","ವನ","Forest","🌳"], te:["వ","వనం","Forest","🌳"] },
+
+        { key:"sha",  sound:"sha (soft)",     hi:["श","शेर","Lion","🦁"], kn:["ಶ","ಶಂಖ","Conch","🐚"], te:["శ","శంఖం","Conch","🐚"] },
+        { key:"ssha", sound:"ṣa (retroflex)", hi:["ष","षट्कोण","Hexagon","⬡"], kn:["ಷ","ಷಟ್ಕೋನ","Hexagon","⬡"], te:["ష","షట్కోణం","Hexagon","⬡"] },
+        { key:"sa",   sound:"sa",             hi:["स","सूरज","Sun","☀️"], kn:["ಸ","ಸೂರ್ಯ","Sun","☀️"], te:["స","సూర్యుడు","Sun","☀️"] },
+        { key:"ha",   sound:"ha",             hi:["ह","हाथी","Elephant","🐘"], kn:["ಹ","ಹಸು","Cow","🐄"], te:["హ","హంస","Swan","🦢"] },
+        { key:"lla",  sound:"ḷa (retroflex)", hi:null, kn:["ಳ","ಬಾಳೆ","Banana","🍌"], te:["ళ","తాళం","Lock","🔒"] }
+      ];
+
+      const makeIndicItems = (lang, list, prefix) =>
+        list.filter(row => row[lang]).map(row => {
+          const [glyph, word, meaning, emoji] = row[lang];
+          return {
+            id: `${lang}-${prefix}-${row.key}`,
+            glyph,
+            sound: row.sound,
+            word,
+            meaning,
+            emoji,
+            twinKey: row.key,
+            twinGroup: prefix,
+            speech: word === glyph ? glyph : `${glyph}. ${word}`
+          };
+        });
+
+      const CURRICULUM = {
+        en: {
+          label: "English",
+          nativeLabel: "English",
+          speechLang: "en-US",
+          isIndic: false,
+          groups: [
+            { id: "upper", label: "ABC", items: makeEnItems(false) },
+            { id: "lower", label: "abc", items: makeEnItems(true) }
+          ]
+        },
+        hi: {
+          label: "Hindi",
+          nativeLabel: "हिन्दी",
+          speechLang: "hi-IN",
+          isIndic: true,
+          groups: [
+            { id: "v", label: "स्वर (Vowels)", items: makeIndicItems("hi", INDIC_VOWELS, "v") },
+            { id: "c", label: "व्यंजन (Consonants)", items: makeIndicItems("hi", INDIC_CONSONANTS, "c") }
+          ]
+        },
+        kn: {
+          label: "Kannada",
+          nativeLabel: "ಕನ್ನಡ",
+          speechLang: "kn-IN",
+          isIndic: true,
+          groups: [
+            { id: "v", label: "ಸ್ವರಗಳು", items: makeIndicItems("kn", INDIC_VOWELS, "v") },
+            { id: "c", label: "ವ್ಯಂಜನಗಳು", items: makeIndicItems("kn", INDIC_CONSONANTS, "c") }
+          ]
+        },
+        te: {
+          label: "Telugu",
+          nativeLabel: "తెలుగు",
+          speechLang: "te-IN",
+          isIndic: true,
+          groups: [
+            { id: "v", label: "అచ్చులు", items: makeIndicItems("te", INDIC_VOWELS, "v") },
+            { id: "c", label: "హల్లులు", items: makeIndicItems("te", INDIC_CONSONANTS, "c") }
+          ]
+        }
+      };
+
+      const INDIC_LANGS = ["hi", "kn", "te"];
+
+      // ---------------------------------------------------------
+      // Persistent State
+      // ---------------------------------------------------------
+      const STORAGE_KEY = "akshar_studio_stars_v1";
+      let mastered = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (Array.isArray(saved)) mastered = new Set(saved);
+      } catch (_) {}
+
+      const saveProgress = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([...mastered]));
+        } catch (_) {}
+      };
+
+      let state = {
+        lang: "en",
+        groupId: "upper",
+        index: 0,
+        color: "#0090FF",
+        size: 18,
+        eraser: false,
+        guideMode: "dashed", // 'dashed' | 'soft' | 'off'
+        showLines: true,
+        soundOn: true,
+        celebratedForCurrent: false
+      };
+
+      // Strokes stored in normalized 0..1 coordinates so resize/theme switch is lossless!
+      let strokes = [];
+      let activeStroke = null;
+      let rainbowHue = 0;
+
+      // ---------------------------------------------------------
+      // DOM refs
+      // ---------------------------------------------------------
+      const canvas = document.getElementById("traceCanvas");
+      const ctx = canvas.getContext("2d");
+      const fxCanvas = document.getElementById("fxCanvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      const canvasWrap = document.getElementById("canvasWrap");
+
+      const bgCanvas = document.createElement("canvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      const inkCanvas = document.createElement("canvas");
+      const inkCtx = inkCanvas.getContext("2d");
+
+      const maskCanvas = document.createElement("canvas");
+      const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+      const drawMaskCanvas = document.createElement("canvas");
+      const drawMaskCtx = drawMaskCanvas.getContext("2d", { willReadFrequently: true });
+
+      const heroGlyph = document.getElementById("heroGlyph");
+      const heroWord = document.getElementById("heroWord");
+      const heroEmoji = document.getElementById("heroEmoji");
+      const heroSubtitle = document.getElementById("heroSubtitle");
+      const masteredPill = document.getElementById("masteredPill");
+      const groupTabsEl = document.getElementById("groupTabs");
+      const letterGridEl = document.getElementById("letterGrid");
+      const twinsCardEl = document.getElementById("twinsCard");
+      const twinsRowEl = document.getElementById("twinsRow");
+      const twinSoundLabel = document.getElementById("twinSoundLabel");
+      const langProgressEl = document.getElementById("langProgress");
+      const totalStarsEl = document.getElementById("totalStars");
+      const coverageBar = document.getElementById("coverageBar");
+      const coverageText = document.getElementById("coverageText");
+      const feedbackMsg = document.getElementById("feedbackMsg");
+      const canvasHint = document.getElementById("canvasHint");
+      const voiceNote = document.getElementById("voiceNote");
+      const soundToggle = document.getElementById("soundToggle");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+      const linesToggle = document.getElementById("linesToggle");
+      const eraserBtn = document.getElementById("eraserBtn");
+
+      // Offscreen scoring dimensions (aspect ratio synced in resizeCanvases)
+      const SCORE_W = 240;
+      let SCORE_H = 180;
+      maskCanvas.width = SCORE_W;
+      maskCanvas.height = SCORE_H;
+      drawMaskCanvas.width = SCORE_W;
+      drawMaskCanvas.height = SCORE_H;
+
+      let targetPixels = []; // indices of non-transparent target glyph pixels
+      let targetNearSet = new Uint8Array(SCORE_W * SCORE_H);
+
+      // ---------------------------------------------------------
+      // Helpers
+      // ---------------------------------------------------------
+      const getCurrentGroup = () => {
+        const langObj = CURRICULUM[state.lang];
+        return langObj.groups.find(g => g.id === state.groupId) || langObj.groups[0];
+      };
+
+      const getCurrentItem = () => {
+        const g = getCurrentGroup();
+        if (state.index >= g.items.length) state.index = 0;
+        if (state.index < 0) state.index = g.items.length - 1;
+        return g.items[state.index];
+      };
+
+      const isLightTheme = () => {
+        if (document.documentElement.classList.contains("light")) return true;
+        if (document.documentElement.classList.contains("dark")) return false;
+        const bg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+        if (bg.startsWith("#")) {
+          const hex = bg.replace("#", "");
+          const r = parseInt(hex.slice(0, 2), 16);
+          const g = parseInt(hex.slice(2, 4), 16);
+          const b = parseInt(hex.slice(4, 6), 16);
+          return (r * 0.299 + g * 0.587 + b * 0.114) > 140;
+        }
+        if (bg.startsWith("rgb")) {
+          const m = bg.match(/\d+/g);
+          if (m && m.length >= 3) {
+            return (Number(m[0]) * 0.299 + Number(m[1]) * 0.587 + Number(m[2]) * 0.114) > 140;
+          }
+        }
+        return true;
+      };
+
+      const getCanvasPalette = () => {
+        if (isLightTheme()) {
+          return {
+            paper: "#FFFDF7",
+            line: "#E4DCCB",
+            midline: "#D7CCB5",
+            guideFill: "rgba(38, 46, 62, 0.14)",
+            guideDash: "rgba(38, 46, 62, 0.34)",
+            watermark: "rgba(38, 46, 62, 0.04)"
+          };
+        }
+        return {
+          paper: "#1C2129",
+          line: "#2E3644",
+          midline: "#3A4456",
+          guideFill: "rgba(235, 240, 250, 0.15)",
+          guideDash: "rgba(235, 240, 250, 0.36)",
+          watermark: "rgba(255, 255, 255, 0.03)"
+        };
+      };
+
+      // Audio chimes via Web Audio API (zero external files!)
+      let audioCtx = null;
+      const playChime = (type = "win") => {
+        if (!state.soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = type === "win" ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            gain.gain.setValueAtTime(0.001, now + i * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.09 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.32);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.09);
+            osc.stop(now + i * 0.09 + 0.34);
+          });
+        } catch (_) {}
+      };
+
+      // Web Speech pronunciation
+      const speakCurrent = () => {
+        const item = getCurrentItem();
+        const langCode = CURRICULUM[state.lang].speechLang;
+        voiceNote.classList.add("hidden");
+        if (!("speechSynthesis" in window)) {
+          voiceNote.textContent = "Speech playback isn't supported in this browser.";
+          voiceNote.classList.remove("hidden");
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(item.speech);
+          utter.lang = langCode;
+          utter.rate = 0.85;
+          const voices = window.speechSynthesis.getVoices();
+          const match = voices.find(v => v.lang.toLowerCase().startsWith(langCode.slice(0, 2)));
+          if (match) {
+            utter.voice = match;
+          } else if (state.lang !== "en") {
+            voiceNote.textContent = `Tip: Your device doesn't have a ${CURRICULUM[state.lang].label} voice installed yet, so pronunciation may fall back to default audio.`;
+            voiceNote.classList.remove("hidden");
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      };
+
+      // ---------------------------------------------------------
+      // Confetti FX
+      // ---------------------------------------------------------
+      let particles = [];
+      let rafId = null;
+
+      const launchConfetti = () => {
+        const w = cssW;
+        const h = cssH;
+        const colors = ["#E5484D", "#F76B15", "#FFC53D", "#30A46C", "#0090FF", "#8E4EC6", "#FF5CA8"];
+        for (let i = 0; i < 65; i++) {
+          particles.push({
+            x: w * (0.25 + Math.random() * 0.5),
+            y: h * 0.45,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -Math.random() * 11 - 4,
+            size: Math.random() * 7 + 5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.3,
+            life: 1,
+            shape: i % 3 === 0 ? "circle" : "rect"
+          });
+        }
+        if (!rafId) animateFx();
+      };
+
+      const animateFx = () => {
+        fxCtx.clearRect(0, 0, cssW, cssH);
+        particles = particles.filter(p => p.life > 0.02);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.32;
+          p.vx *= 0.99;
+          p.rot += p.vr;
+          p.life -= 0.015;
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.life);
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.color;
+          if (p.shape === "circle") {
+            fxCtx.beginPath();
+            fxCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            fxCtx.fill();
+          } else {
+            fxCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          }
+          fxCtx.restore();
+        }
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(animateFx);
+        } else {
+          rafId = null;
+          fxCtx.clearRect(0, 0, cssW, cssH);
+        }
+      };
+
+      // ---------------------------------------------------------
+      // Canvas Sizing & Glyph Metrics
+      // ---------------------------------------------------------
+      let cssW = 640;
+      let cssH = 380;
+      let lastDpr = 1;
+
+      const getFontSpec = (height, isIndic) => {
+        const size = Math.round(height * (isIndic ? 0.66 : 0.74));
+        return `700 ${size}px "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Telugu", "Nirmala UI", "Kohinoor Devanagari", "Kohinoor Telugu", "Kannada Sangam MN", "Telugu Sangam MN", system-ui, sans-serif`;
+      };
+
+      const resizeCanvases = (force = false) => {
+        const rect = canvasWrap.getBoundingClientRect();
+        const nextW = Math.max(260, Math.floor(rect.width));
+        const ratio = nextW < 500 ? 0.86 : 0.56;
+        const nextH = Math.round(Math.min(420, Math.max(280, nextW * ratio)));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (!force && nextW === cssW && nextH === cssH && dpr === lastDpr) {
+          return;
+        }
+        cssW = nextW;
+        cssH = nextH;
+        lastDpr = dpr;
+
+        [canvas, fxCanvas, bgCanvas, inkCanvas].forEach(c => {
+          c.width = cssW * dpr;
+          c.height = cssH * dpr;
+        });
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Keep scoring mask aspect ratio identical to visible canvas
+        SCORE_H = Math.max(120, Math.round(SCORE_W * (cssH / cssW)));
+        maskCanvas.width = SCORE_W;
+        maskCanvas.height = SCORE_H;
+        drawMaskCanvas.width = SCORE_W;
+        drawMaskCanvas.height = SCORE_H;
+        targetNearSet = new Uint8Array(SCORE_W * SCORE_H);
+
+        buildTargetMask();
+        renderCanvas();
+      };
+
+      // Build offscreen mask for friendly trace-accuracy scoring
+      const buildTargetMask = () => {
+        const item = getCurrentItem();
+        const isIndic = CURRICULUM[state.lang].isIndic;
+        maskCtx.clearRect(0, 0, SCORE_W, SCORE_H);
+        maskCtx.fillStyle = "#000";
+        maskCtx.textAlign = "center";
+        maskCtx.textBaseline = "middle";
+        maskCtx.font = getFontSpec(SCORE_H, isIndic);
+        const yOff = isIndic ? SCORE_H * 0.52 : SCORE_H * 0.53;
+        maskCtx.fillText(item.glyph, SCORE_W / 2, yOff);
+
+        const img = maskCtx.getImageData(0, 0, SCORE_W, SCORE_H).data;
+        targetPixels = [];
+        targetNearSet = new Uint8Array(SCORE_W * SCORE_H);
+
+        const pad = 10; // forgiving halo around strokes for little hands
+        for (let y = 0; y < SCORE_H; y++) {
+          for (let x = 0; x < SCORE_W; x++) {
+            const idx = y * SCORE_W + x;
+            if (img[idx * 4 + 3] > 60) {
+              targetPixels.push(idx);
+              for (let dy = -pad; dy <= pad; dy += 2) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= SCORE_H) continue;
+                for (let dx = -pad; dx <= pad; dx += 2) {
+                  const nx = x + dx;
+                  if (nx >= 0 && nx < SCORE_W) {
+                    targetNearSet[ny * SCORE_W + nx] = 1;
+                    if (nx + 1 < SCORE_W) targetNearSet[ny * SCORE_W + nx + 1] = 1;
+                    if (ny + 1 < SCORE_H) targetNearSet[(ny + 1) * SCORE_W + nx] = 1;
+                  }
+                }
+              }
+            }
+          }
+        }
+      };
+
+      const computeScore = () => {
+        if (strokes.length === 0 || targetPixels.length === 0) {
+          return { coverage: 0, precision: 1 };
+        }
+        drawMaskCtx.clearRect(0, 0, SCORE_W, SCORE_H);
+        drawMaskCtx.lineCap = "round";
+        drawMaskCtx.lineJoin = "round";
+
+        for (const s of strokes) {
+          if (s.points.length === 0) continue;
+          drawMaskCtx.globalCompositeOperation = s.eraser ? "destination-out" : "source-over";
+          drawMaskCtx.strokeStyle = "#000";
+          // Give slightly generous thickness for matching
+          drawMaskCtx.lineWidth = Math.max(10, (s.size / cssW) * SCORE_W * 1.45);
+          drawMaskCtx.beginPath();
+          const p0 = s.points[0];
+          drawMaskCtx.moveTo(p0.x * SCORE_W, p0.y * SCORE_H);
+          if (s.points.length === 1) {
+            drawMaskCtx.lineTo(p0.x * SCORE_W + 0.1, p0.y * SCORE_H + 0.1);
+          } else {
+            for (let i = 1; i < s.points.length; i++) {
+              const p = s.points[i];
+              drawMaskCtx.lineTo(p.x * SCORE_W, p.y * SCORE_H);
+            }
+          }
+          drawMaskCtx.stroke();
+        }
+        drawMaskCtx.globalCompositeOperation = "source-over";
+
+        const drawn = drawMaskCtx.getImageData(0, 0, SCORE_W, SCORE_H).data;
+        let hit = 0;
+        for (let i = 0; i < targetPixels.length; i++) {
+          if (drawn[targetPixels[i] * 4 + 3] > 60) hit++;
+        }
+
+        let totalDrawn = 0;
+        let nearDrawn = 0;
+        for (let idx = 0; idx < SCORE_W * SCORE_H; idx++) {
+          if (drawn[idx * 4 + 3] > 60) {
+            totalDrawn++;
+            if (targetNearSet[idx]) nearDrawn++;
+          }
+        }
+
+        const rawCov = hit / targetPixels.length;
+        // Scale gently so ~80% real pixel fill reads as 100%
+        const coverage = Math.min(100, Math.round((rawCov / 0.80) * 100));
+        const precision = totalDrawn > 0 ? nearDrawn / totalDrawn : 1;
+        return { coverage, precision };
+      };
+
+      // ---------------------------------------------------------
+      // Rendering
+      // ---------------------------------------------------------
+      const renderBgLayer = () => {
+        const pal = getCanvasPalette();
+        const item = getCurrentItem();
+        const isIndic = CURRICULUM[state.lang].isIndic;
+
+        bgCtx.fillStyle = pal.paper;
+        bgCtx.fillRect(0, 0, cssW, cssH);
+
+        if (state.showLines) {
+          bgCtx.save();
+          bgCtx.lineWidth = 1.5;
+
+          const topY = Math.round(cssH * 0.16);
+          const midY = Math.round(cssH * 0.5);
+          const baseY = Math.round(cssH * (isIndic ? 0.8 : 0.78));
+
+          bgCtx.strokeStyle = pal.line;
+          bgCtx.beginPath();
+          bgCtx.moveTo(20, topY);
+          bgCtx.lineTo(cssW - 20, topY);
+          bgCtx.moveTo(20, baseY);
+          bgCtx.lineTo(cssW - 20, baseY);
+          bgCtx.stroke();
+
+          bgCtx.strokeStyle = pal.midline;
+          bgCtx.setLineDash([7, 7]);
+          bgCtx.beginPath();
+          bgCtx.moveTo(20, midY);
+          bgCtx.lineTo(cssW - 20, midY);
+          bgCtx.stroke();
+
+          bgCtx.strokeStyle = pal.watermark;
+          bgCtx.setLineDash([4, 8]);
+          bgCtx.beginPath();
+          bgCtx.moveTo(cssW / 2, topY);
+          bgCtx.lineTo(cssW / 2, baseY);
+          bgCtx.stroke();
+
+          bgCtx.restore();
+        }
+
+        if (state.guideMode !== "off") {
+          bgCtx.save();
+          bgCtx.textAlign = "center";
+          bgCtx.textBaseline = "middle";
+          bgCtx.font = getFontSpec(cssH, isIndic);
+          const yOff = isIndic ? cssH * 0.52 : cssH * 0.53;
+
+          if (state.guideMode === "dashed") {
+            bgCtx.fillStyle = pal.watermark;
+            bgCtx.fillText(item.glyph, cssW / 2, yOff);
+            bgCtx.lineWidth = 2.5;
+            bgCtx.strokeStyle = pal.guideDash;
+            bgCtx.setLineDash([6, 6]);
+            bgCtx.strokeText(item.glyph, cssW / 2, yOff);
+          } else {
+            bgCtx.fillStyle = pal.guideFill;
+            bgCtx.fillText(item.glyph, cssW / 2, yOff);
+          }
+          bgCtx.restore();
+        }
+      };
+
+      const compositeCanvas = () => {
+        ctx.clearRect(0, 0, cssW, cssH);
+        ctx.drawImage(bgCanvas, 0, 0, cssW, cssH);
+        ctx.drawImage(inkCanvas, 0, 0, cssW, cssH);
+        canvasHint.style.opacity = strokes.length > 0 ? "0" : "1";
+      };
+
+      const drawStrokeSegment = (s, fromPt, toPt) => {
+        inkCtx.save();
+        inkCtx.lineCap = "round";
+        inkCtx.lineJoin = "round";
+        inkCtx.lineWidth = s.size;
+        inkCtx.globalCompositeOperation = s.eraser ? "destination-out" : "source-over";
+        inkCtx.strokeStyle = s.eraser ? "#000" : (s.rainbow ? (toPt.hueColor || s.color) : s.color);
+        inkCtx.beginPath();
+        inkCtx.moveTo(fromPt.x * cssW, fromPt.y * cssH);
+        if (fromPt === toPt) {
+          inkCtx.lineTo(toPt.x * cssW + 0.05, toPt.y * cssH + 0.05);
+        } else {
+          inkCtx.lineTo(toPt.x * cssW, toPt.y * cssH);
+        }
+        inkCtx.stroke();
+        inkCtx.restore();
+      };
+
+      const renderInkLayer = () => {
+        inkCtx.clearRect(0, 0, cssW, cssH);
+        inkCtx.save();
+        inkCtx.lineCap = "round";
+        inkCtx.lineJoin = "round";
+
+        for (const s of strokes) {
+          if (s.points.length === 0) continue;
+          inkCtx.lineWidth = s.size;
+          inkCtx.globalCompositeOperation = s.eraser ? "destination-out" : "source-over";
+
+          if (s.rainbow && !s.eraser && s.points.length > 1) {
+            for (let i = 1; i < s.points.length; i++) {
+              const prev = s.points[i - 1];
+              const curr = s.points[i];
+              inkCtx.strokeStyle = curr.hueColor || s.color;
+              inkCtx.beginPath();
+              inkCtx.moveTo(prev.x * cssW, prev.y * cssH);
+              inkCtx.lineTo(curr.x * cssW, curr.y * cssH);
+              inkCtx.stroke();
+            }
+            continue;
+          }
+
+          inkCtx.strokeStyle = s.eraser ? "#000" : (s.points[0].hueColor || s.color);
+          inkCtx.beginPath();
+          const p0 = s.points[0];
+          inkCtx.moveTo(p0.x * cssW, p0.y * cssH);
+          if (s.points.length === 1) {
+            inkCtx.lineTo(p0.x * cssW + 0.05, p0.y * cssH + 0.05);
+          } else {
+            for (let i = 1; i < s.points.length - 1; i++) {
+              const curr = s.points[i];
+              const next = s.points[i + 1];
+              const midX = ((curr.x + next.x) / 2) * cssW;
+              const midY = ((curr.y + next.y) / 2) * cssH;
+              inkCtx.quadraticCurveTo(curr.x * cssW, curr.y * cssH, midX, midY);
+            }
+            const last = s.points[s.points.length - 1];
+            inkCtx.lineTo(last.x * cssW, last.y * cssH);
+          }
+          inkCtx.stroke();
+        }
+        inkCtx.restore();
+      };
+
+      const renderCanvas = () => {
+        renderBgLayer();
+        renderInkLayer();
+        compositeCanvas();
+      };
+
+      // ---------------------------------------------------------
+      // Scoring Feedback & Celebration
+      // ---------------------------------------------------------
+      const updateScoreUI = (isManualCheck = false) => {
+        const { coverage, precision } = computeScore();
+        coverageBar.style.width = `${coverage}%`;
+        coverageText.textContent = `${coverage}%`;
+
+        if (coverage >= 60 && precision >= 0.45) {
+          coverageBar.style.background = "var(--success)";
+        } else {
+          coverageBar.style.background = "var(--primary)";
+        }
+
+        const item = getCurrentItem();
+        const passed = coverage >= 62 && precision >= 0.45;
+
+        if (passed && (!state.celebratedForCurrent || isManualCheck)) {
+          state.celebratedForCurrent = true;
+          const newlyEarned = !mastered.has(item.id);
+          mastered.add(item.id);
+          saveProgress();
+          feedbackMsg.textContent = newlyEarned ? "Awesome job! Star earned! ⭐" : "Beautiful tracing! ⭐";
+          feedbackMsg.style.color = "var(--success)";
+          masteredPill.classList.remove("hidden");
+          masteredPill.classList.remove("bounce-once");
+          void masteredPill.offsetWidth;
+          masteredPill.classList.add("bounce-once");
+          playChime("win");
+          launchConfetti();
+          renderLetterGrid();
+          updateStarCounters();
+          return;
+        }
+
+        if (isManualCheck) {
+          if (strokes.length === 0) {
+            feedbackMsg.textContent = "Trace the letter first, then tap Check!";
+            feedbackMsg.style.color = "var(--muted-foreground)";
+          } else if (precision < 0.45) {
+            feedbackMsg.textContent = "Try staying closer to the letter lines!";
+            feedbackMsg.style.color = "var(--warning)";
+          } else if (coverage < 62) {
+            feedbackMsg.textContent = "Almost there! Fill in a bit more of the letter.";
+            feedbackMsg.style.color = "var(--warning)";
+          }
+        } else if (!state.celebratedForCurrent) {
+          feedbackMsg.textContent = "";
+        }
+      };
+
+      // ---------------------------------------------------------
+      // Unified Touch + Pointer/Mouse Drawing Engine
+      // ---------------------------------------------------------
+      // Uses native non-passive touch events as the primary path on touchscreens
+      // so mobile WebViews cannot steal the gesture and fire pointercancel after 1 dot.
+      const hasTouchEvents = "ontouchstart" in window;
+      let activeInput = null; // { type: 'touch' | 'pointer', id: number }
+
+      const getNormPoint = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      };
+
+      const startStroke = (clientX, clientY, inputInfo) => {
+        const pt = getNormPoint(clientX, clientY);
+        const isRainbow = state.color === "rainbow" && !state.eraser;
+        if (isRainbow) {
+          rainbowHue = (rainbowHue + 20) % 360;
+          pt.hueColor = `hsl(${rainbowHue}, 85%, 52%)`;
+        }
+        activeInput = inputInfo;
+        activeStroke = {
+          color: state.color,
+          size: state.eraser ? state.size * 1.6 : state.size,
+          eraser: state.eraser,
+          rainbow: isRainbow,
+          points: [pt]
+        };
+        strokes.push(activeStroke);
+        drawStrokeSegment(activeStroke, pt, pt);
+        compositeCanvas();
+      };
+
+      const extendStroke = (clientX, clientY) => {
+        if (!activeStroke) return;
+        const pt = getNormPoint(clientX, clientY);
+        const last = activeStroke.points[activeStroke.points.length - 1];
+        const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
+        if (dist < 0.002) return;
+        if (activeStroke.rainbow) {
+          rainbowHue = (rainbowHue + 5) % 360;
+          pt.hueColor = `hsl(${rainbowHue}, 85%, 52%)`;
+        }
+        activeStroke.points.push(pt);
+        drawStrokeSegment(activeStroke, last, pt);
+        compositeCanvas();
+      };
+
+      const finishStroke = () => {
+        if (!activeStroke) return;
+        // Re-render full ink layer with smooth quadratic curves once stroke completes
+        renderInkLayer();
+        compositeCanvas();
+        activeStroke = null;
+        activeInput = null;
+        updateScoreUI(false);
+      };
+
+      // Prevent parent scroll/swipe containers inside mobile WebViews from hijacking gestures
+      const blockTouchGesture = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+
+      canvasWrap.addEventListener("touchstart", (e) => {
+        blockTouchGesture(e);
+      }, { passive: false });
+
+      canvasWrap.addEventListener("touchmove", (e) => {
+        blockTouchGesture(e);
+      }, { passive: false });
+
+      canvas.addEventListener("touchstart", (e) => {
+        blockTouchGesture(e);
+        if (activeInput) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        startStroke(t.clientX, t.clientY, { type: "touch", id: t.identifier });
+      }, { passive: false });
+
+      const findTouch = (touchList, id) => {
+        for (let i = 0; i < touchList.length; i++) {
+          if (touchList[i].identifier === id) return touchList[i];
+        }
+        return null;
+      };
+
+      const handleTouchMove = (e) => {
+        if (!activeInput || activeInput.type !== "touch") return;
+        const t = findTouch(e.touches, activeInput.id) || findTouch(e.changedTouches, activeInput.id);
+        if (!t) return;
+        blockTouchGesture(e);
+        extendStroke(t.clientX, t.clientY);
+      };
+
+      const handleTouchEnd = (e) => {
+        if (!activeInput || activeInput.type !== "touch") return;
+        const ended = findTouch(e.changedTouches, activeInput.id);
+        if (!ended) return;
+        blockTouchGesture(e);
+        finishStroke();
+      };
+
+      canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+      window.addEventListener("touchmove", handleTouchMove, { passive: false });
+      window.addEventListener("touchend", handleTouchEnd, { passive: false });
+      window.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+      // Pointer path for desktop mouse, stylus/pen, and non-touch environments
+      // (deliberately avoids setPointerCapture for Android WebView compatibility)
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch" && hasTouchEvents) return;
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        if (activeInput) return;
+        e.preventDefault();
+        e.stopPropagation();
+        startStroke(e.clientX, e.clientY, { type: "pointer", id: e.pointerId });
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!activeInput || activeInput.type !== "pointer" || e.pointerId !== activeInput.id) return;
+        e.preventDefault();
+        const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
+        for (const ev of events) {
+          extendStroke(ev.clientX, ev.clientY);
+        }
+      });
+
+      const handlePointerEnd = (e) => {
+        if (!activeInput || activeInput.type !== "pointer" || e.pointerId !== activeInput.id) return;
+        finishStroke();
+      };
+
+      window.addEventListener("pointerup", handlePointerEnd);
+      window.addEventListener("pointercancel", handlePointerEnd);
+      window.addEventListener("blur", () => {
+        if (activeStroke) finishStroke();
+      });
+
+      // ---------------------------------------------------------
+      // UI Rendering
+      // ---------------------------------------------------------
+      const updateStarCounters = () => {
+        totalStarsEl.textContent = String(mastered.size);
+        const group = getCurrentGroup();
+        const done = group.items.filter(it => mastered.has(it.id)).length;
+        langProgressEl.textContent = `${done} / ${group.items.length}`;
+      };
+
+      const renderLangTabs = () => {
+        document.querySelectorAll(".lang-tab").forEach(btn => {
+          const active = btn.dataset.lang === state.lang;
+          btn.setAttribute("aria-selected", String(active));
+          if (active) {
+            btn.className = "lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5 indic-glyph bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] shadow-sm";
+          } else {
+            btn.className = "lang-tab shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center gap-1.5 indic-glyph bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]";
+          }
+        });
+      };
+
+      const renderGroupTabs = () => {
+        const langObj = CURRICULUM[state.lang];
+        groupTabsEl.innerHTML = "";
+        langObj.groups.forEach(g => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const active = g.id === state.groupId;
+          btn.textContent = g.label;
+          btn.className = active
+            ? "px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer transition indic-glyph"
+            : "px-3 py-1 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition indic-glyph";
+          btn.addEventListener("click", () => {
+            if (state.groupId === g.id) return;
+            state.groupId = g.id;
+            state.index = 0;
+            resetCanvasForLetter();
+            refreshAll();
+          });
+          groupTabsEl.appendChild(btn);
+        });
+      };
+
+      const renderTwins = (item) => {
+        if (!item.twinKey || !CURRICULUM[state.lang].isIndic) {
+          twinsCardEl.classList.add("hidden");
+          return;
+        }
+        twinsCardEl.classList.remove("hidden");
+        twinSoundLabel.textContent = `/${item.sound}/`;
+        twinsRowEl.innerHTML = "";
+
+        INDIC_LANGS.forEach(code => {
+          const langObj = CURRICULUM[code];
+          const grp = langObj.groups.find(g => g.id === item.twinGroup);
+          const match = grp ? grp.items.find(it => it.twinKey === item.twinKey) : null;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isCurrent = code === state.lang;
+
+          if (!match) {
+            btn.disabled = true;
+            btn.className = "rounded-xl border border-dashed border-[var(--border)] p-2 text-center opacity-50";
+            btn.innerHTML = `<div class="text-xl font-bold text-[var(--muted-foreground)]">—</div><div class="text-xs text-[var(--muted-foreground)] indic-glyph">${langObj.nativeLabel}</div>`;
+          } else {
+            btn.className = isCurrent
+              ? "rounded-xl border-2 border-[var(--primary)] bg-[var(--secondary)] p-2 text-center transition"
+              : "rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] p-2 text-center cursor-pointer transition";
+            btn.innerHTML = `<div class="text-2xl font-bold text-[var(--foreground)] indic-glyph">${match.glyph}</div><div class="text-xs text-[var(--muted-foreground)] indic-glyph">${langObj.nativeLabel}</div>`;
+            if (!isCurrent) {
+              btn.addEventListener("click", () => {
+                state.lang = code;
+                state.groupId = grp.id;
+                state.index = grp.items.findIndex(it => it.twinKey === item.twinKey);
+                resetCanvasForLetter();
+                refreshAll();
+              });
+            }
+          }
+          twinsRowEl.appendChild(btn);
+        });
+      };
+
+      const renderHero = () => {
+        const item = getCurrentItem();
+        heroGlyph.textContent = item.glyph;
+        heroGlyph.classList.remove("pop-in");
+        void heroGlyph.offsetWidth;
+        heroGlyph.classList.add("pop-in");
+
+        heroWord.textContent = item.word;
+        heroEmoji.textContent = item.emoji;
+
+        if (CURRICULUM[state.lang].isIndic) {
+          heroSubtitle.textContent = item.meaning && item.meaning !== item.word
+            ? `${item.meaning} • sound: ${item.sound}`
+            : `sound: ${item.sound}`;
+        } else {
+          heroSubtitle.textContent = `Letter ${item.glyph} • sounds like "${item.sound}"`;
+        }
+
+        if (mastered.has(item.id)) {
+          masteredPill.classList.remove("hidden");
+        } else {
+          masteredPill.classList.add("hidden");
+        }
+
+        renderTwins(item);
+      };
+
+      const renderLetterGrid = () => {
+        const group = getCurrentGroup();
+        letterGridEl.innerHTML = "";
+        group.items.forEach((it, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "option");
+          const active = idx === state.index;
+          btn.setAttribute("aria-selected", String(active));
+          const isDone = mastered.has(it.id);
+
+          btn.className = active
+            ? "relative h-12 rounded-xl border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-bold flex items-center justify-center indic-glyph cursor-pointer transition shadow-sm"
+            : "relative h-12 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--foreground)] text-lg font-semibold flex items-center justify-center indic-glyph cursor-pointer transition";
+
+          btn.textContent = it.glyph;
+          if (isDone) {
+            const star = document.createElement("span");
+            star.textContent = "⭐";
+            star.className = "absolute top-0.5 right-0.5 text-xs leading-none";
+            star.setAttribute("aria-label", "Completed");
+            btn.appendChild(star);
+          }
+
+          btn.addEventListener("click", () => {
+            state.index = idx;
+            resetCanvasForLetter();
+            refreshAll();
+          });
+          letterGridEl.appendChild(btn);
+        });
+      };
+
+      const renderToolStates = () => {
+        document.querySelectorAll(".color-btn").forEach(btn => {
+          const active = !state.eraser && btn.dataset.color === state.color;
+          btn.style.borderColor = active ? "var(--foreground)" : "var(--border)";
+          btn.style.transform = active ? "scale(1.12)" : "scale(1)";
+        });
+
+        document.querySelectorAll(".size-btn").forEach(btn => {
+          const active = Number(btn.dataset.size) === state.size;
+          btn.className = active
+            ? "size-btn px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "size-btn px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+        });
+
+        document.querySelectorAll(".guide-btn").forEach(btn => {
+          const active = btn.dataset.guide === state.guideMode;
+          btn.className = active
+            ? "guide-btn px-2 py-1 rounded-md text-xs font-bold cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "guide-btn px-2 py-1 rounded-md text-xs font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+        });
+
+        eraserBtn.setAttribute("aria-pressed", String(state.eraser));
+        eraserBtn.className = state.eraser
+          ? "px-2.5 py-1.5 rounded-xl border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer transition"
+          : "px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer transition";
+
+        linesToggle.setAttribute("aria-pressed", String(state.showLines));
+        linesToggle.textContent = state.showLines ? "Lines: On" : "Lines: Off";
+      };
+
+      const resetCanvasForLetter = () => {
+        strokes = [];
+        activeStroke = null;
+        activeInput = null;
+        state.celebratedForCurrent = false;
+        coverageBar.style.width = "0%";
+        coverageBar.style.background = "var(--primary)";
+        coverageText.textContent = "0%";
+        feedbackMsg.textContent = "";
+        voiceNote.classList.add("hidden");
+      };
+
+      const refreshAll = () => {
+        renderLangTabs();
+        renderGroupTabs();
+        renderHero();
+        renderLetterGrid();
+        renderToolStates();
+        updateStarCounters();
+        buildTargetMask();
+        renderCanvas();
+      };
+
+      // ---------------------------------------------------------
+      // Controls Wiring
+      // ---------------------------------------------------------
+      document.querySelectorAll(".lang-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nextLang = btn.dataset.lang;
+          if (state.lang === nextLang) return;
+          state.lang = nextLang;
+          state.groupId = CURRICULUM[nextLang].groups[0].id;
+          state.index = 0;
+          resetCanvasForLetter();
+          refreshAll();
+        });
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        const len = getCurrentGroup().items.length;
+        state.index = (state.index - 1 + len) % len;
+        resetCanvasForLetter();
+        refreshAll();
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        const len = getCurrentGroup().items.length;
+        state.index = (state.index + 1) % len;
+        resetCanvasForLetter();
+        refreshAll();
+      });
+
+      document.getElementById("speakBtn").addEventListener("click", speakCurrent);
+      document.getElementById("checkBtn").addEventListener("click", () => updateScoreUI(true));
+
+      document.querySelectorAll(".color-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.color = btn.dataset.color;
+          state.eraser = false;
+          renderToolStates();
+        });
+      });
+
+      document.querySelectorAll(".size-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.size = Number(btn.dataset.size);
+          renderToolStates();
+        });
+      });
+
+      document.querySelectorAll(".guide-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.guideMode = btn.dataset.guide;
+          renderToolStates();
+          renderCanvas();
+        });
+      });
+
+      eraserBtn.addEventListener("click", () => {
+        state.eraser = !state.eraser;
+        renderToolStates();
+      });
+
+      document.getElementById("undoBtn").addEventListener("click", () => {
+        if (strokes.length === 0) return;
+        strokes.pop();
+        renderCanvas();
+        updateScoreUI(false);
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        resetCanvasForLetter();
+        renderCanvas();
+      });
+
+      linesToggle.addEventListener("click", () => {
+        state.showLines = !state.showLines;
+        renderToolStates();
+        renderCanvas();
+      });
+
+      soundToggle.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        soundToggle.setAttribute("aria-pressed", String(state.soundOn));
+        soundIcon.textContent = state.soundOn ? "🔔" : "🔕";
+        soundLabel.textContent = state.soundOn ? "Sound On" : "Muted";
+      });
+
+      document.getElementById("saveBtn").addEventListener("click", () => {
+        const item = getCurrentItem();
+        const link = document.createElement("a");
+        link.download = `akshar-${state.lang}-${item.glyph}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (mastered.size === 0) return;
+        mastered.clear();
+        saveProgress();
+        renderHero();
+        renderLetterGrid();
+        updateStarCounters();
+      });
+
+      // Keyboard navigation
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          document.getElementById("prevBtn").click();
+        } else if (e.key === "ArrowRight") {
+          document.getElementById("nextBtn").click();
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          document.getElementById("undoBtn").click();
+        }
+      });
+
+      // Theme sync & responsive resize
+      window.addEventListener("themechange", () => renderCanvas());
+      if (typeof window.matchMedia === "function") {
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        if (mq && mq.addEventListener) mq.addEventListener("change", () => renderCanvas());
+      }
+      window.addEventListener("resize", () => resizeCanvases(false));
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => resizeCanvases(false)).observe(canvasWrap);
+      }
+
+      // Initial render
+      resizeCanvases(true);
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
